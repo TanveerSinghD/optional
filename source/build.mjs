@@ -180,7 +180,7 @@ ${[["The forecast", [
   ["I paid, but Pro is still locked", "Open Settings, then the Pro page, and choose Restore. Make sure you're signed in to the App Store with the account you paid with."],
   ["How do I cancel or get a refund?", `<a href="pro.html">The page about Pro</a> explains both.`]]],
  ["Your data", [
-  ["Do you know where I am?", `No. Your position goes from your device to Apple to get the forecast, rounded to about a kilometre. It never comes to us. <a href="privacy.html">The privacy policy</a> has all the details.`],
+  ["Do you know where I am?", `No. Your device asks Apple for the forecast, with your position rounded to about a kilometre, and for the name of the town you're in. None of it comes to us. <a href="privacy.html">The privacy policy</a> has all the details.`],
   ["How do I delete my data?", "Delete the app. Your places, settings and records only exist on your device, and in its backup if you make one."]]],
 ].map(([t, l]) => `<section style="padding-block:0 34px"><div class="w"><h2 style="font-size:1.7rem;margin-bottom:14px">${t}</h2><div class="cell">${qa(l)}</div></div></section>`).join("")}`, { app: weather });
 
