@@ -13,6 +13,7 @@ export const config = {
 // One entry per app. A new app gets its own folder with pages in it, and an entry here.
 export const apps = [
   { name: "?weather", folder: "weather", line: "The weather, built out of little things.", status: "Coming soon to the App Store", store: "" },
+  { name: "?moon", folder: "moon", line: "The moon, right where it really is.", status: "Coming soon to the App Store", store: "" },
 ];
 
 export const skins = {
@@ -28,4 +29,13 @@ export const skins = {
   ivory: ["Ivory", "5C4731", "A8895E", "FFF6E3", "FFF6E3", "5C4731", "Pale keys and brass on warm wood. The quiet, grown-up one."],
   haze: ["Haze", "CDCDD2", "EDEDEF", "2B2B30", "C9400F", "FFFFFF", "Smoke and one glowing ember. Almost no colour, until the sun comes out."],
   ripcord: ["Ripcord", "BDB4A6", "E6DFD4", "2C2A28", "C9400F", "FFFFFF", "Steel, rubber and safety orange, straight from the workshop. The sun is a saw blade."],
+};
+
+// name, top and bottom colour, words, button, words on the button, about it
+export const moonSkins = {
+  moonrock: ["Moon Rock", "8490DA", "4A5796", "FFFFFF", "F4F1EC", "343B78", "Craters, dust and a soft evening blue. The moon the way you know it, only closer."],
+  cheese: ["Cheese", "75B8F6", "3A7ECC", "10295C", "FFD04F", "4A2A00", "The old rumour, taken seriously. A ball of cheddar on a bright blue sky."],
+  disco: ["Disco", "9F5CD1", "4A2787", "FFFFFF", "F6A6DC", "35156B", "Hundreds of little mirrors in pink, blue and silver. Best seen at night, like most discos."],
+  geode: ["Geode", "DFD7FA", "B4A5E5", "35206E", "5B32B8", "FFFFFF", "Grey stone on the outside, purple crystals on the inside."],
+  jelly: ["Jelly", "FFE2EC", "F7AFC8", "7E1B42", "B52A5C", "FFFFFF", "A pink pudding of a moon with sprinkles on top. Please don't lick the screen."],
 };

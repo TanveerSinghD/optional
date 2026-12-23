@@ -1,15 +1,17 @@
 // Skins, switches, birds and movement. What you choose is kept in this browser and sent nowhere.
 (() => {
-  const skins = SKINS, root = document.documentElement, body = document.body, up = body.dataset.up;
+  const root = document.documentElement, body = document.body, up = body.dataset.up;
+  // Every app has its own skins, and the site remembers one for each.
+  const isMoon = body.dataset.set === "moon", skins = SKINS[body.dataset.set], place = isMoon ? "skin.moon" : "skin";
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const read = (k, or) => { try { return localStorage.getItem("optional." + k) ?? or } catch { return or } };
   const keep = (k, v) => { try { localStorage.setItem("optional." + k, v) } catch {} };
   root.classList.add("js");
 
-  let skin = skins[read("skin")] ? read("skin") : body.dataset.skin;
+  let skin = skins[read(place)] ? read(place) : body.dataset.skin;
   function wear(name, save) {
     skin = name;
-    const [, a, b, x, btn, lab] = skins[name], dark = ["arcade", "candycane", "ivory", "palace"].includes(name);
+    const [, a, b, x, btn, lab] = skins[name], dark = ["arcade", "candycane", "ivory", "palace", "moonrock", "disco"].includes(name);
     const set = (k, v) => root.style.setProperty(k, v);
     set("--a", "#" + a); set("--b", "#" + b); set("--x", "#" + x); set("--btn", "#" + btn); set("--lab", "#" + lab);
     set("--cell", dark ? "rgba(0,0,0,.2)" : "rgba(255,255,255,.36)");
@@ -20,7 +22,7 @@
     document.querySelectorAll("[data-screen]").forEach(i => { i.src = `${up}img/screen_${name}.jpg` });
     document.querySelectorAll("[data-wear]").forEach(i => i.setAttribute("aria-pressed", i.dataset.wear === name));
     document.querySelectorAll("[data-skin-name]").forEach(i => { i.textContent = skins[name][0] });
-    if (save) keep("skin", name);
+    if (save) keep(place, name);
   }
   wear(skin);
 
@@ -44,7 +46,7 @@
 
   function fly() {
     if (!on.birds || calm.matches || document.hidden) return;
-    const b = new Image(); b.alt = ""; b.className = "bird"; b.src = `${up}img/${skin}_bird.avif`;
+    const b = new Image(); b.alt = ""; b.className = "bird"; b.src = `${up}img/${skin}_${isMoon ? "shooting-star" : "bird"}.avif`;
     b.style.top = 14 + Math.random() * 40 + "vh"; b.style.setProperty("--dy", (Math.random() * 24 - 14) + "vh"); b.style.animationDuration = 11 + Math.random() * 6 + "s";
     b.addEventListener("animationend", () => b.remove()); body.append(b);
   }

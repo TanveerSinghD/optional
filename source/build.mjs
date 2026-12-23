@@ -2,15 +2,17 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { config, apps, skins } from "./config.mjs";
+import { config, apps, skins, moonSkins } from "./config.mjs";
 import { legal, date } from "./legal.mjs";
+import { legal as moonLegal, date as moonDate } from "./legal-moon.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), out = join(here, "site");
 const mark = (h = "") => `<svg viewBox="0 0 100 165" aria-hidden="true"${h}><path d="M23 44a27 27 0 1 1 44 21.5C58.5 72.2 50 79 50 94" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round"/><circle cx="50" cy="133" r="13" fill="var(--btn)"/></svg>`;
 // Behind words the colours are a little closer together than in the app, so small text stays easy to read.
-export const isDark = k => ["arcade", "candycane", "ivory", "palace"].includes(k);
+export const isDark = k => ["arcade", "candycane", "ivory", "palace", "moonrock", "disco"].includes(k);
+const sets = { weather: skins, moon: moonSkins };
 const mix = (a, b, m) => [0, 2, 4].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * m + parseInt(b.slice(i, i + 2), 16) * (1 - m)).toString(16).padStart(2, "0")).join("").toUpperCase();
-const tone = k => { const [, a, b] = skins[k]; return isDark(k) ? [a, mix(a, b, .6)] : [mix(a, b, .6), b] };
+const tone = k => { if (moonSkins[k]) { const [, a, b] = moonSkins[k]; return isDark(k) ? [mix(a, b, .4), b] : [a, mix(a, b, .5)] } const [, a, b] = skins[k]; return isDark(k) ? [a, mix(a, b, .6)] : [mix(a, b, .6), b] };
 const pages = [];
 const page = (path, title, about, body, o = {}) => pages.push({ path, title, about, body, ...o });
 
@@ -19,15 +21,18 @@ const contact = config.email
   : `<a href="${config.questions}">open a question on GitHub</a>. You need a free GitHub account for that, and everyone can read what you write there, so please leave out anything private`;
 const who = config.developer ? `${config.developer}${config.country ? `, ${config.country}` : ""}` : "the developer, who is named on each app's page in the App Store";
 
-const sheet = `<dialog class="sheet" aria-labelledby="pick-title"><h2 id="pick-title">Pick a skin</h2><p class="note">This site wears the same twelve skins as ?weather. Now wearing: <b data-skin-name></b>.</p>${suns()}<div class="row" style="padding:0 18px 8px"><button class="btn" data-close>Done</button></div></dialog>`;
-function suns() {
-  return `<div class="suns">${Object.entries(skins).map(([k, s]) => `<button data-wear="${k}" aria-label="${s[0]}" title="${s[0]}" style="--sa:#${s[1]};--sb:#${s[2]}"><img src="UPimg/${k}_clear-day.avif" alt="" width="80" height="80" loading="lazy"></button>`).join("")}</div>`;
+const sheet = set => `<dialog class="sheet" aria-labelledby="pick-title"><h2 id="pick-title">Pick a skin</h2><p class="note">${set === "moon" ? "These pages wear the same five skins as ?moon" : "This site wears the same twelve skins as ?weather"}. Now wearing: <b data-skin-name></b>.</p>${suns(set)}<div class="row" style="padding:0 18px 8px"><button class="btn" data-close>Done</button></div></dialog>`;
+function suns(set = "weather") {
+  return `<div class="suns"${set === "moon" ? ' style="grid-template-columns:repeat(5,minmax(0,1fr))"' : ""}>${Object.entries(sets[set]).map(([k, s]) => `<button data-wear="${k}" aria-label="${s[0]}" title="${s[0]}" style="--sa:#${s[1]};--sb:#${s[2]}"><img src="UPimg/${k}_${set === "moon" ? "phase-full" : "clear-day"}.avif" alt="" width="80" height="80" loading="lazy"></button>`).join("")}</div>`;
 }
 const m = (name, size = 320, o = "") => `<img data-m="${name}" src="UPimg/SKIN_${name}.avif" alt="" width="${size}" height="${size}" ${o}>`;
 const fl = (name, w, pos, deep, more = "") => `<div class="fl" style="width:${w};${pos}"><div data-deep="${deep}">${m(name)}</div></div>`;
 const phone = (o = {}) => `<div class="phone"><img class="scr" ${o.src ? `src="UPimg/${o.src}.jpg"` : `data-screen src="UPimg/screen_SKIN.jpg"`} alt="${o.alt ?? "?weather on an iPhone, with the temperature built from the skin's own 3D pieces"}" width="600" height="1304"${o.lazy ? ' loading="lazy"' : ""}><img class="frm" src="UPimg/frame.avif" alt="" width="686" height="1400"${o.lazy ? ' loading="lazy"' : ""}></div>`;
 const get = a => a.store ? `<a class="btn" href="${a.store}">Get it on the App Store</a>` : `<span class="btn soft" style="cursor:default">${a.status}</span>`;
-const weather = apps[0];
+const weather = apps[0], moon = apps[1];
+// ?moon in its usual skin, for the pages that wear the skins of ?weather.
+const mm = (name, size = 320) => `<img src="UPimg/moonrock_${name}.avif" alt="" width="${size}" height="${size}" loading="lazy">`;
+const flm = (name, w, pos, deep) => `<div class="fl" style="width:${w};${pos}"><div data-deep="${deep}">${mm(name)}</div></div>`;
 
 // MARK: Home
 
@@ -35,7 +40,7 @@ page("index.html", "The ? apps", "Small, good-looking apps where the extras are 
 <section class="hero"><div class="w split">
   <div class="stack"><h1>The question mark means optional.</h1>
     <p class="lead">We make small, good-looking apps for everyday things. The useful part always works. How it looks, sounds and moves is up to you.</p>
-    <div class="row" style="padding-top:10px"><a class="btn" href="weather/">Meet ?weather</a><a class="btn soft" href="#try">Try being optional</a></div></div>
+    <div class="row" style="padding-top:10px"><a class="btn" href="weather/">Meet ?weather</a><a class="btn" href="moon/">Meet ?moon</a><a class="btn soft" href="#try">Try being optional</a></div></div>
   <div class="mark"><div data-deep="14" style="position:absolute;inset:0"><svg viewBox="0 0 200 330" aria-hidden="true"><path d="M46 88a54 54 0 1 1 88 43C117 144.4 100 158 100 188" fill="none" stroke="currentColor" stroke-width="42" stroke-linecap="round"/></svg><button data-next aria-label="Next skin" title="Tap for another skin">${m("clear-day", 560)}</button></div></div>
 </div></section>
 
@@ -57,6 +62,13 @@ page("index.html", "The ? apps", "Small, good-looking apps where the extras are 
     <div class="row" style="padding-top:8px"><a class="btn" href="weather/">See the app</a><a class="btn soft" href="weather/skins.html">All twelve skins</a></div></div>
 </div></section>
 
+<section><div class="w split">
+  <div class="stack"><h2>?moon</h2><p class="lead">The moon, right where it really is. See it cross your sky, minute by minute, and find it with your camera.</p>
+    <p>When it rises and sets, how much of it is lit, the next eclipse and whether you can see it from where you are. In moon rock, cheese or disco mirrors. For iPhone and iPad.</p>
+    <div class="row" style="padding-top:8px"><a class="btn" href="moon/">See the app</a><a class="btn soft" href="moon/skins.html">All five skins</a></div></div>
+  <div class="around">${phone({ src: "screen_moonrock", lazy: true, alt: "?moon on an iPhone, with the moon on its path over the horizon" })}${flm("phase-full", "34%", "right:-2%;top:10%", 26)}${flm("rocket", "24%", "left:1%;top:20%", 40)}${flm("star", "18%", "right:4%;bottom:26%", 34)}${flm("telescope", "30%", "left:-1%;bottom:8%", 22)}</div>
+</div></section>
+
 <section><div class="w"><div class="blank split" style="align-items:center">
   <div class="stack"><h2>?next</h2><p class="lead">More apps with a question mark are planned. Each one will get its own corner here once it is real enough to show.</p></div>
   <p>Until then there is nothing to sign up for and no countdown to watch. If you'd like to know why the apps are called what they're called, read <a href="about.html">what the question mark is about</a>.</p>
@@ -75,7 +87,7 @@ page("about.html", "What the ? is about", "Why our apps start with a question ma
 <section><h2>It feels made, not generated</h2><p>Numbers aren't set in a font but built from the same pieces as the clouds next to them. A skin changes the material of everything, not only the background colour.</p></section>
 <section><h2>It is for everybody</h2><p>If your device is set to reduce motion, the apps calm down by themselves. Labels are there for VoiceOver, and nothing depends on seeing a colour or hearing a sound.</p></section>
 </div></div></section>
-<section><div class="w stack"><h2>So how do you say it?</h2><p class="lead">“Weather” is fine. “Optional weather” if you want to be correct. A slightly raised eyebrow also works.</p><div class="row" style="padding-top:8px"><a class="btn" href="weather/">See ?weather</a><a class="btn soft" href="support.html">Ask us something</a></div></div></section>`);
+<section><div class="w stack"><h2>So how do you say it?</h2><p class="lead">“Weather” is fine. “Optional weather” if you want to be correct. A slightly raised eyebrow also works.</p><div class="row" style="padding-top:8px"><a class="btn" href="weather/">See ?weather</a><a class="btn" href="moon/">See ?moon</a><a class="btn soft" href="support.html">Ask us something</a></div></div></section>`);
 
 // MARK: ?weather
 
@@ -106,7 +118,7 @@ page("weather/index.html", "?weather", "A weather app for iPhone and iPad with 3
   <div class="stack"><h2>All your places in one list</h2><p class="lead">The place you're in comes first, with the next hours right there. The others follow, each with its local time.</p><p>Search for any town in the world to add it. Drag to change the order, swipe to delete. And if you only ever care about one place, let the app open with it.</p></div></div></section>
 
 <section><div class="w split flip"><div class="widgets"><div><img src="UPimg/widget_large.avif" alt="Large widget with the weather in Lisbon, the next hours and the week" width="686" height="720" loading="lazy"><img src="UPimg/widget_forecast.avif" alt="Medium widget with the week in New York" width="720" height="336" loading="lazy"></div><div><img src="UPimg/widget_moon.avif" alt="Small widget with tonight's moon" width="400" height="400" loading="lazy"><img src="UPimg/widget_small.avif" alt="Small widget with the weather in Sydney" width="400" height="400" loading="lazy"><img src="UPimg/widget_snow.avif" alt="Small widget with snow in New York" width="400" height="400" loading="lazy"></div></div>
-  <div class="stack"><h2>On your Home Screen too</h2><p class="lead">Three widgets, Current, Forecast and Moon, all wearing the skin you picked.</p><p>Each widget can show a different place. They fetch new forecasts by themselves, so they stay up to date when you haven't opened the app for a while. Widgets are part of <a href="pro.html">?weather Pro</a>.</p></div></div></section>
+  <div class="stack"><h2>On your Home Screen too</h2><p class="lead">Three widgets, Current, Forecast and Moon, all wearing the skin you picked.</p><p>Each widget can show a different place. They fetch new forecasts by themselves, so they stay up to date when you haven't opened the app for a while. Widgets are part of <a href="pro.html" style="white-space:nowrap">?weather Pro</a>.</p></div></div></section>
 
 <section><div class="w split"><div class="stack"><h2>It has a sound of its own</h2><p class="lead">A soft gust when you open a place. Water when the mountain is running. A bird, sometimes.</p><p>The sounds are quiet on purpose. They mix with your music, they respect silent mode, and thirty separate switches let you keep the chirping and lose the wind, or the other way round.</p></div>
   <div class="cell stack"><h3>All optional</h3><p>Sound effects, birds and stars, movement with your phone, your location, the app icon that matches your skin, and the four units that people disagree about: temperature, wind, rain and pressure.</p><h3>Never optional</h3><p>Your privacy. There is no account, no advertising and no tracking, and we never receive your location. <a href="privacy.html">The privacy policy</a> is written to be read.</p></div></div></section>
@@ -116,7 +128,7 @@ page("weather/index.html", "?weather", "A weather app for iPhone and iPad with 3
 page("weather/skins.html", "Skins for ?weather", "All twelve skins of ?weather, each with its own models, numbers, colours, birds and app icon.", `
 <div class="w head"><h1>Twelve skins</h1><p class="lead">A skin isn't a wallpaper. Each one has its own sun, clouds, mountain, wind vane, moon and set of numbers, plus a bird, a colour scheme and an app icon to match. Pick one for free when you start, and look around in all the others. Tap “Wear it” to dress this site too.</p></div>
 <div style="padding-bottom:0">${Object.entries(skins).map(([k, s], i) => `<section class="band" id="${k}" style="--sa:#${tone(k)[0]};--sb:#${tone(k)[1]};--sx:#${s[3]};--sbtn:#${s[4]};--slab:#${s[5]}"><div class="w split"><div class="trio">${["partly-cloudy-day", ["wind-vane", "mountain", "moon-phase-12"][i % 3], ["balloon", "island", "bird"][i % 3]].map(n => `<img src="UPimg/${k}_${n}.avif" alt="" width="560" height="560"${i > 1 ? ' loading="lazy"' : ""}>`).join("")}</div><div class="stack"><h2>${s[0]}</h2><p class="lead">${s[6]}</p><button class="btn" data-wear="${k}">Wear it</button></div></div></section>`).join("")}</div>
-<section><div class="w stack"><h2>Can't choose?</h2><p class="lead">With <a href="pro.html">?weather Pro</a> you don't have to. Switch as often as you like, and the app icon and widgets change along.</p></div></section>`, { app: weather });
+<section><div class="w stack"><h2>Can't choose?</h2><p class="lead">With <a href="pro.html" style="white-space:nowrap">?weather Pro</a> you don't have to. Switch as often as you like, and the app icon and widgets change along.</p></div></section>`, { app: weather });
 
 page("weather/pro.html", "?weather Pro", "What is free in ?weather, what Pro adds, what it costs and how to cancel.", `
 <div class="w head"><h1>Free, or all twelve</h1><p class="lead">The weather itself is free: every place, every view, every sound. Pro is for people who like to change their mind.</p></div>
@@ -187,14 +199,112 @@ ${[["The forecast", [
 // MARK: Legal pages, from the app's own texts
 
 const ask = `<p>${config.email ? "W" + contact.slice(1) : `You can ${contact}`}. You can also use <a href="../support.html">the support page</a>.</p>`;
-const legalParts = k => legal[k].parts.map(([t, w]) => [t, t === "Contact" ? `<p>${k === "privacy" ? "Do you have a question about your privacy?" : "Do you have a question or a complaint?"}</p>${ask}` : t === "Who we are" && config.developer ? `<p>“We” means ${who}. This policy is about the ?weather app on iPhone and iPad.</p>` : w.map(p => `<p>${p}</p>`).join("")]);
-page("weather/privacy.html", "Privacy Policy for ?weather", "What ?weather does with your data: no accounts, no ads, no analytics, no tracking.", `<div class="w head"><h1>Privacy Policy</h1><p class="lead">${legal.privacy.intro}</p><p class="note" style="margin-top:14px">For the app ?weather. ${date}. This website has <a href="../privacy.html">a page of its own</a>.</p></div>` + doc(legalParts("privacy")), { app: weather });
-page("weather/terms.html", "Terms of Service for ?weather", "The agreement between you and us when you use ?weather.", `<div class="w head"><h1>Terms of Service</h1><p class="lead">${legal.terms.intro}</p><p class="note" style="margin-top:14px">For the app ?weather. ${date}.</p></div>` + doc(legalParts("terms")), { app: weather });
+const legalParts = (text, k, name) => text[k].parts.map(([t, w]) => [t, t === "Contact" ? `<p>${k === "privacy" ? "Do you have a question about your privacy?" : "Do you have a question or a complaint?"}</p>${ask}` : t === "Who we are" && config.developer ? `<p>“We” means ${who}. This policy is about the ${name} app on iPhone and iPad.</p>` : w.map(p => `<p>${p}</p>`).join("")]);
+for (const [app, text, day] of [[weather, legal, date], [moon, moonLegal, moonDate]]) {
+  page(`${app.folder}/privacy.html`, `Privacy Policy for ${app.name}`, `What ${app.name} does with your data: no accounts, no ads, no analytics, no tracking.`, `<div class="w head"><h1>Privacy Policy</h1><p class="lead">${text.privacy.intro}</p><p class="note" style="margin-top:14px">For the app ${app.name}. ${day}. This website has <a href="../privacy.html">a page of its own</a>.</p></div>` + doc(legalParts(text, "privacy", app.name)), { app });
+  page(`${app.folder}/terms.html`, `Terms of Service for ${app.name}`, `The agreement between you and us when you use ${app.name}.`, `<div class="w head"><h1>Terms of Service</h1><p class="lead">${text.terms.intro}</p><p class="note" style="margin-top:14px">For the app ${app.name}. ${day}.</p></div>` + doc(legalParts(text, "terms", app.name)), { app });
+}
+
+// MARK: ?moon
+
+const moonViews = [
+  ["The sky", "phase-full", "moonrise", "Where it is, at any minute", "The line of dots is the moon's path over your horizon today. Drag the time and it runs along, or tap moonrise and moonset to jump there.", [["Phase", "Waxing gibbous"], ["Lit up", "84.6%"], ["Rises", "12:41"], ["Highest", "20:46"]]],
+  ["Camera", "telescope", "telescope", "Hold it up and look", "The camera shows the moon where it really is, behind clouds, houses or the ground if it has to be. Turn until you've found it and your iPhone gives you a small tap.", [["Works", "Day and night"], ["Pictures", "Never recorded"]]],
+  ["Calendar", "calendar", "calendar", "A month of moons", "Every day with its own little moon, and a dot on the days that matter: new moon, full moon and the two quarters.", [["New moon", "7 January"], ["First quarter", "15 January"], ["Full moon", "22 January"]]],
+  ["Events", "supermoon", "supermoon", "Eclipses, supermoons and old names", "What is coming up, when it starts, peaks and ends, and whether you'll see any of it from where you are.", [["Wolf Moon", "22 January 2027"], ["Chinese New Year", "6 February 2027"], ["Lantern Festival", "20 February 2027"]]],
+  ["Records", "constellation", "constellation", "Your own moon diary", "How many days you looked at the moon, how many full moons that made, and the nearest and highest it has been. Kept on your device alone.", [["Counts", "The real moon only"], ["Kept", "On your device"]]],
+];
+
+page("moon/index.html", "?moon", "A moon app for iPhone and iPad: where the moon is, when it rises and sets, eclipses, widgets and five 3D skins. No tracking.", `
+<section class="hero"><div class="w split">
+  <div class="stack"><h1>The moon, right where it really is.</h1><p class="lead">?moon shows the moon on its path over your own horizon, now or at any other time. Made of rock, cheese, crystals, jelly or disco mirrors: that part is up to you.</p>
+  <div class="row" style="padding-top:10px">${get(moon)}<button class="btn soft pick-text" data-next>Another skin</button></div><p class="note">For iPhone and iPad with iOS or iPadOS 18 or later. Free with one skin.</p></div>
+  <div class="around">${phone({ alt: "?moon on an iPhone, with the moon on its path over the horizon" })}${fl("phase-full", "36%", "right:-3%;top:8%", 34)}${fl("rocket", "25%", "left:0;top:18%", 24)}${fl("star", "18%", "left:3%;top:58%", 44)}${fl("telescope", "30%", "right:-1%;top:66%", 38)}</div>
+</div></section>
+
+<section id="views"><div class="w"><div class="stack"><h2>Five ways to look up</h2><p class="lead">Even when it's cloudy, or when the moon is on the other side of the earth. Have a look around:</p></div>
+  <div class="tabs" role="tablist" aria-label="Views" style="margin-top:24px">${moonViews.map((t, i) => `<button role="tab" id="t${i}" aria-controls="v${i}">${m(t[2], 104)}${t[0]}</button>`).join("")}</div>
+  ${moonViews.map((t, i) => `<div class="view" role="tabpanel" id="v${i}" aria-labelledby="t${i}"><div class="pic">${m(t[1], 560, i ? 'loading="lazy"' : "")}</div><div class="stack"><h3 style="font-size:clamp(1.6rem,3vw,2.2rem)">${t[3]}</h3><p>${t[4]}</p><ul class="vals">${t[5].map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join("")}</ul></div></div>`).join("")}
+  <p style="margin-top:28px"><a href="guide.html">Read how everything works</a></p></div></section>
+
+<section><div class="w split"><div class="around">${phone({ src: "screen_moon_eclipse", lazy: true, alt: "The page of a total lunar eclipse, with a red moon and the times it starts, peaks and ends" })}</div>
+  <div class="stack"><h2>Will I see that eclipse?</h2><p class="lead">A list of eclipses is no use if yours happens below the horizon.</p><p>So ?moon works it out for the place where you are: all of it, a part of it, or nothing this time. Each event has a page of its own with the times, what you'll see and how to watch it safely. One tap shows it in the sky.</p></div></div></section>
+
+<section><div class="w split flip"><div class="widgets"><div><img src="UPimg/moon_widget_large.avif" alt="Large widget with the moon right now, moonset, moonrise, the next full moon and the week" width="686" height="720" loading="lazy"><img src="UPimg/moon_widget_days.avif" alt="Medium widget with the moon on the next seven days" width="720" height="336" loading="lazy"></div><div><img src="UPimg/moon_widget_jar.avif" alt="Small widget with a jar that fills up until the full moon" width="400" height="400" loading="lazy"><img src="UPimg/moon_widget_small.avif" alt="Small widget with the moon right now" width="400" height="400" loading="lazy"><img src="UPimg/moon_widget_week.avif" alt="Small widget with the next three days" width="400" height="400" loading="lazy"></div></div>
+  <div class="stack"><h2>A jar full of moon</h2><p class="lead">The Countdown Jar fills up a little every day until the next full moon. There are two more widgets: The Moon, and Days Ahead.</p><p>They work everything out on your device, so they never have to wait for a connection. Widgets wear the skin you picked and are part of <a href="pro.html" style="white-space:nowrap">?moon Pro</a>.</p></div></div></section>
+
+<section><div class="w split"><div class="stack"><h2>Every full moon has a name</h2><p class="lead">Wolf Moon, Worm Moon, Strawberry Moon. People have named them for a long time, and mostly for a good reason.</p><p>Under Culture you'll find those names next to the festivals that follow the moon, such as Chinese New Year, the Lantern Festival and the Mid-Autumn Festival. Everyone can see the list. The stories behind them come with Pro.</p></div>
+  <div class="cell stack"><h3>All optional</h3><p>Twenty kinds of sound with a switch each, shooting stars, movement with your phone, your location, the camera, miles or kilometres, and what your moon is made of.</p><h3>Never optional</h3><p>Your privacy. There is no account, no advertising and no tracking, and we never receive your location or what your camera sees. <a href="privacy.html">The privacy policy</a> is written to be read.</p></div></div></section>
+
+<section><div class="w stack"><h2>It needs no signal</h2><p class="lead">The moon keeps to its timetable, so ?moon can work out where it is by itself. On a mountain, at sea or in airplane mode.</p><p style="max-width:44em">Only the name of your town comes from Apple Maps, and that needs a connection. The times are close, but not exact to the second, and hills or houses can hide the moon a little longer.</p><div class="row" style="padding-top:12px"><a class="btn" href="skins.html">Look at the skins</a><a class="btn soft" href="help.html">Questions and answers</a></div></div></section>`, { app: moon });
+
+page("moon/skins.html", "Skins for ?moon", "All five skins of ?moon, each with its own 3D moon, numbers, colours, sounds and app icon.", `
+<div class="w head"><h1>Five moons</h1><p class="lead">A skin isn't a wallpaper. Each one has its own moon and numbers, its own pieces around them, a colour scheme, sounds, widgets and an app icon to match. Pick one for free when you start, and look around in all the others. Tap “Wear it” to dress these pages too.</p></div>
+<div style="padding-bottom:0">${Object.entries(moonSkins).map(([k, s], i) => `<section class="band" id="${k}" style="--sa:#${tone(k)[0]};--sb:#${tone(k)[1]};--sx:#${s[3]};--sbtn:#${s[4]};--slab:#${s[5]}"><div class="w split"><div class="trio">${["phase-full", ["telescope", "countdown-jar", "supermoon"][i % 3], ["rocket", "star", "calendar"][i % 3]].map(n => `<img src="UPimg/${k}_${n}.avif" alt="" width="560" height="560"${i > 1 ? ' loading="lazy"' : ""}>`).join("")}</div><div class="stack"><h2>${s[0]}</h2><p class="lead">${s[6]}</p><button class="btn" data-wear="${k}">Wear it</button></div></div></section>`).join("")}</div>
+<section><div class="w stack"><h2>Can't choose?</h2><p class="lead">With <a href="pro.html" style="white-space:nowrap">?moon Pro</a> you don't have to. Switch as often as you like, and the app icon and widgets change along.</p></div></section>`, { app: moon });
+
+page("moon/pro.html", "?moon Pro", "What is free in ?moon, what Pro adds, what it costs and how to cancel.", `
+<div class="w head"><h1>Tonight is free</h1><p class="lead">So is tomorrow, at any time of the day. Pro is for every other day, past or future, and for people who like to change their moon.</p></div>
+<section><div class="w split"><div class="cell"><table><thead><tr><th><span class="note">What you get</span></th><th>Free</th><th>Pro</th></tr></thead><tbody>
+${[["The moon today and tomorrow, at any time", "Yes", "Yes"], ["Finding it through the camera", "Yes", "Yes"], ["Eclipses and supermoons, now and ahead", "Yes", "Yes"], ["Sounds, shooting stars and movement", "Yes", "Yes"], ["Your moon records", "Yes", "Yes"], ["The moon on any other day, past or future", "–", "Yes"], ["The stories behind moon names and festivals", "–", "Yes"], ["Skins you can use", "1", "5"], ["App icons that match your skin", "1", "5"], ["Moon, Days Ahead and Jar widgets", "–", "Yes"], ["Ads or tracking", "None", "None"]].map(r => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td><b>${r[2]}</b></td></tr>`).join("")}</tbody></table></div>
+<div class="stack"><p class="price">£14.99</p><p class="lead">for a whole year. That's about £1.25 a month.</p><p>This is the price in the United Kingdom. The app always shows the price for your country before you pay.</p><p class="note">Pro is a subscription that renews every year until you cancel. You buy it inside the app, with your Apple Account.</p></div></div></section>
+<section><div class="w"><h2 style="margin-bottom:20px">Before you decide</h2><div class="cell">${qa([
+  ["How does the renewal work?", "Your Apple Account is charged when you confirm, and again within the last 24 hours of each year at the price that applies then. If you cancel at least 24 hours before the year ends, nothing more is charged. Apple tells you about price changes and asks you to agree first where that is needed."],
+  ["How do I cancel?", "Open the Settings app of your device, tap your name, then Subscriptions, then ?moon. You'll also find it in ?moon itself, in the settings. You keep Pro until the end of the year you paid for."],
+  ["What happens to my skin when Pro ends?", "You keep the one you're using. Your settings and records stay as they are. Widgets go back to a locked look, and other days are blurred again."],
+  ["I also have ?weather Pro. Does it count here?", "No, each app has its own Pro. Buying one doesn't unlock the other."],
+  ["I have more than one device. Do I pay twice?", "No. Use the same Apple Account and choose Restore on the Pro page of the other device."],
+  ["Can I get my money back?", `Apple handles payments, so Apple decides about refunds. Ask at <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>. The rights you have by law, such as a right to withdraw, stay the same.`]])}</div></div></section>`, { app: moon });
+
+page("moon/guide.html", "A guide to ?moon", "What every view, slider, switch and widget in ?moon does.", `
+<div class="w head"><h1>The guide</h1><p class="lead">You can use ?moon without reading a word of this. But if you ever wondered what the dots mean, it's here.</p></div>` + doc([
+  ["Getting started", `<p>After the short film you choose a skin. Swipe through the moons, tap one to have a closer look, and confirm the one you like. Then the app asks if it may use your location. Say yes to see the sky where you are. Without it, you see the sky over Greenwich.</p>`],
+  ["The sky", `<p>The ring is your horizon, with you in the middle and the four directions around you. The dots are the path of the moon on this day. Bright dots are above the horizon, faint ones are below it, where you can't see the moon.</p><p>At the bottom you see the phase, how much of the moon is lit, and where you are.</p>`],
+  ["Changing the time", `<p>Drag the slider on the right to move through the day. The arrows mark moonrise, moonset and the moment the moon is highest. Tap one to go there, and tap <b>Now</b> to come back.</p>`],
+  ["Changing the day", `<p>The slider on the left has a little moon for every day. Drag it, or tap a date. <b>Today</b> brings you back. Today and tomorrow are free. On other days the moon is blurred until you have <a href="pro.html">Pro</a>.</p>`],
+  ["The calendar", `<p>The button at the bottom right opens a month at a time. Days with a dot have a new moon, a full moon or a quarter. Tap a day to see its sky.</p>`],
+  ["The camera", `<p>The button at the bottom left looks through your camera and puts the moon where it really is. Turn around until you've found it. If it's below the horizon, you'll find it below your feet. The picture isn't recorded. In Settings, under Default view, you can let the app open this way.</p>`],
+  ["Events", `<p>Tap the phase at the bottom of the sky. <b>Astronomy</b> has supermoons and eclipses. An eye tells you if you can see an eclipse from where you are: green for all of it, orange for a part, red for nothing. <b>Culture</b> has the names of the full moons and the festivals that follow the moon.</p><p>The question mark at the top explains every kind of event. Tap <b>Show it in the sky</b> on an event's page to see where the moon is at that moment.</p>`],
+  ["Eclipses, safely", `<p>A lunar eclipse is safe to watch with your bare eyes. A solar eclipse is not: never look at the sun without proper eclipse glasses, not even when most of it is covered, and don't point your camera at it.</p>`],
+  ["Skins", `<p>Go to Settings and swipe through the row of skins. Tap one to see it full size. You can use one skin for free and all five with <a href="pro.html">Pro</a>. The app icon follows your skin. iOS shows a short message each time an icon changes, and apps can't switch that off.</p>`],
+  ["Widgets", `<p>Widgets are part of Pro. Touch and hold an empty spot on your Home Screen, tap Edit, then Add Widget, and look for ?moon.</p><ul><li><b>The Moon</b> in small, medium and large: the moon right now, and when it rises and sets.</li><li><b>Days Ahead</b> in small and medium: how the moon changes over the next days.</li><li><b>Countdown Jar</b> in small and medium: fills up day by day until the next full moon.</li></ul><p>They show the sky of the place where you last opened the app.</p>`],
+  ["Sounds", `<p>In Settings, Sound effects, you can turn everything off at once or go through the list. There are twenty switches, and every skin has notes of its own. The sounds follow the silent mode of your iPhone and play along with music.</p>`],
+  ["Other settings", `<ul><li><b>Default view:</b> open the app with the sky or the camera.</li><li><b>Distance:</b> miles or kilometres.</li><li><b>Shooting stars:</b> visitors in the background.</li><li><b>Move with phone:</b> the sky leans when you tilt your device.</li></ul>`],
+  ["Your moon records", `<p>Settings also keeps a small diary: on how many days you looked at the moon, how many full moons you caught, the brightest, nearest and highest one, and the places you've been. It only counts the real moon on days you open the app, and it lives on your device alone.</p>`],
+  ["Moving less", `<p>If Reduce Motion is on in the settings of your device, the app leaves out most of the flying and floating by itself.</p>`],
+]), { app: moon });
+
+page("moon/help.html", "Help with ?moon", "Questions and answers about ?moon: times, location, camera, widgets, Pro and more.", `
+<div class="w head"><h1>Questions and answers</h1><p class="lead">Can't find yours? <a href="../support.html">Ask us</a>, or look in <a href="guide.html">the guide</a> to see how everything works.</p></div>
+${[["The moon", [
+  ["The moon isn't where the app says", "First check that the place at the bottom is right. In the camera, the compass of your device decides which way you're facing: move away from magnets and metal, such as a car or a magnetic case, and wave your phone in a figure eight."],
+  ["Why is another app a few minutes off?", "Moonrise and moonset depend on where exactly you are and on how the air bends the light. A minute or two is normal. Hills and houses make a bigger difference than that."],
+  ["Why does the moon rise during the day?", "It does that about half of the time. The moon is up for roughly twelve hours, but only a full moon keeps to the night."],
+  ["Can I use it for tides, sailing or hiking?", "Not as your only source. ?moon is made for looking up, not for decisions about safety."]]],
+ ["Location and camera", [
+  ["The app shows Greenwich", "It doesn't know where you are. Open the Settings app of your device, go to Privacy &amp; Security, Location Services, ?moon, and choose While Using the App."],
+  ["The camera stays black", "Open the Settings app of your device, go to Privacy &amp; Security, Camera, and turn it on for ?moon."],
+  ["Does it record anything?", `No. The camera picture is only used at that moment and never leaves your device. <a href="privacy.html">The privacy policy</a> has all the details.`]]],
+ ["Looks and sounds", [
+  ["Can I change the skin I chose?", "You can look at all skins at any time. Using a different one than your free one needs Pro."],
+  ["Why does iOS tell me that the icon has changed?", "The icon follows your skin, and iOS announces that every time. Apps can't turn this message off."],
+  ["I can't hear anything", "Turn off silent mode, turn up the volume while the app is open, and check Settings, Sound effects."],
+  ["It moves too much for me", "Turn off Move with phone and Shooting stars in the app's settings. Reduce Motion in the settings of your device calms everything down."]]],
+ ["Widgets and Pro", [
+  ["The moon is blurred", "You're looking at a day that needs Pro. Tap Today or Now to come back. Today and tomorrow are always free."],
+  ["My widget shows a lock", "Widgets are part of Pro. If you have Pro, open the app once so the widget hears about it. On a new device, choose Restore on the Pro page first."],
+  ["I paid, but Pro is still locked", "Open Settings, then the Pro page, and choose Restore. Make sure you're signed in to the App Store with the account you paid with."],
+  ["How do I cancel or get a refund?", `<a href="pro.html">The page about Pro</a> explains both.`]]],
+ ["Your data", [
+  ["Do you know where I am?", "No. Your position is only sent to Apple, to find the name of the town. None of it comes to us."],
+  ["How do I delete my data?", "Delete the app. Your settings and records only exist on your device, and in its backup if you make one."]]],
+].map(([t, l]) => `<section style="padding-block:0 34px"><div class="w"><h2 style="font-size:1.7rem;margin-bottom:14px">${t}</h2><div class="cell">${qa(l)}</div></div></section>`).join("")}`, { app: moon });
 
 page("support.html", "Support", "Get help with the ? apps.", `
 <div class="w head"><h1>How can we help?</h1><p class="lead">Most questions already have an answer. For everything else, there's us.</p></div>
 <section><div class="w split" style="align-items:stretch"><div class="cell stack"><div style="width:120px">${m("partly-cloudy-day", 560)}</div><h2>?weather</h2><p>Forecasts, location, widgets, sounds and Pro.</p><p><a href="weather/help.html">Questions and answers</a><br><a href="weather/guide.html">The guide</a><br><a href="weather/pro.html">Pro, cancelling and refunds</a></p></div>
-<div class="cell stack"><h2>Write to us</h2><p>To reach us, ${contact}.</p><p>It helps to know which device you have, which version of iOS it runs, and which version of the app you're using. You'll find the last one at the bottom of the app's settings.</p><h3>About a payment</h3><p>We can't see or change payments. Apple can, at <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>.</p></div></div></section>`);
+<div class="cell stack"><div style="width:120px">${mm("phase-full", 560)}</div><h2>?moon</h2><p>The sky, the camera, events, widgets and Pro.</p><p><a href="moon/help.html">Questions and answers</a><br><a href="moon/guide.html">The guide</a><br><a href="moon/pro.html">Pro, cancelling and refunds</a></p></div></div></section>
+<section><div class="w"><div class="cell stack"><h2>Write to us</h2><p>To reach us, ${contact}.</p><p>It helps to know which device you have, which version of iOS it runs, and which version of the app you're using. You'll find the last one at the bottom of the app's settings.</p><h3>About a payment</h3><p>We can't see or change payments. Apple can, at <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>.</p></div></div></section>`);
 
 page("privacy.html", "Privacy on this website", "This website sets no cookies and tracks nobody.", `
 <div class="w head"><h1>Privacy, all of it</h1><p class="lead">Each app has its own privacy policy, because each app does different things. This page is about the website.</p></div>` + doc([
@@ -212,29 +322,29 @@ page("404.html", "Not here", "This page doesn't exist.", `<section class="hero">
 // MARK: Writing
 
 for (const p of pages) {
-  const deep = p.path.includes("/"), up = p.base ? new URL(config.address).pathname : deep ? "../" : "", skin = "toybox";
+  const deep = p.path.includes("/"), up = p.base ? new URL(config.address).pathname : deep ? "../" : "", set = p.app === moon ? "moon" : "weather", skin = set === "moon" ? "moonrock" : "toybox";
   const links = p.app
     ? [["index.html", "App"], ["skins.html", "Skins"], ["guide.html", "Guide"], ["pro.html", "Pro"], ["help.html", "Help"]]
-    : [["weather/", "?weather"], ["about.html", "About"], ["support.html", "Support"]];
+    : [["weather/", "?weather"], ["moon/", "?moon"], ["about.html", "About"], ["support.html", "Support"]];
   const file = p.path.split("/").pop();
   const tail = p.path.replace(/index\.html$/, "");
-  const s = skins[skin].with(1, tone(skin)[0]).with(2, tone(skin)[1]);
+  const s = sets[set][skin].with(1, tone(skin)[0]).with(2, tone(skin)[1]);
   const html = `<!doctype html>
 <html lang="en" style="--a:#${s[1]};--b:#${s[2]};--x:#${s[3]};--btn:#${s[4]};--lab:#${s[5]}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 ${p.base ? `<base href="${up}">` : ""}<title>${p.path === "index.html" ? p.title : `${p.title} · The ? apps`}</title><meta name="description" content="${p.about}">
 <meta name="theme-color" content="#${s[1]}">${p.base ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${config.address}${tail}">`}
-<meta property="og:title" content="${p.title}"><meta property="og:description" content="${p.about}"><meta property="og:type" content="website"><meta property="og:url" content="${config.address}${tail}"><meta property="og:image" content="${config.address}img/share${p.app ? "-weather" : ""}.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="${p.title}"><meta property="og:description" content="${p.about}"><meta property="og:type" content="website"><meta property="og:url" content="${config.address}${tail}"><meta property="og:image" content="${config.address}img/share${p.app ? "-" + p.app.folder : ""}.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${up}img/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="${up}img/icon.png"><link rel="stylesheet" href="${up}style.css"></head>
-<body data-up="${up}" data-skin="${skin}"><a class="skip" href="#main">Skip to the content</a>
-<header><div class="w bar"><a class="brand" href="${p.app ? "./" : up || "./"}" aria-label="${p.app ? "?weather" : "The ? apps, start page"}">${mark()}${p.app ? "weather" : "apps"}</a><nav aria-label="Main">${links.map(([h, t]) => `<a href="${p.app ? (h === "index.html" ? "./" : h) : up + h}"${file === h ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav><button class="pick" aria-label="Pick a skin" title="Pick a skin">${m("clear-day", 80)}</button></div></header>
+<body data-up="${up}" data-set="${set}" data-skin="${skin}"><a class="skip" href="#main">Skip to the content</a>
+<header><div class="w bar"><a class="brand" href="${p.app ? "./" : up || "./"}" aria-label="${p.app ? p.app.name : "The ? apps, start page"}">${mark()}${p.app ? p.app.name.slice(1) : "apps"}</a><nav aria-label="Main">${links.map(([h, t]) => `<a href="${p.app ? (h === "index.html" ? "./" : h) : up + h}"${file === h ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav><button class="pick" aria-label="Pick a skin" title="Pick a skin">${m(set === "moon" ? "phase-full" : "clear-day", 80)}</button></div></header>
 <main id="main">${p.body}</main>
 <footer><div class="w"><div class="cols"><div><h3>The ? apps</h3><ul><li><a href="${up || "./"}">Start</a></li><li><a href="${up}about.html">About the ?</a></li><li><a href="${up}support.html">Support</a></li><li><a href="${up}privacy.html">Privacy on this site</a></li></ul></div>${apps.map(a => `<div><h3>${a.name}</h3><ul>${[["", "The app"], ["skins.html", "Skins"], ["guide.html", "Guide"], ["pro.html", "Pro"], ["help.html", "Help"], ["privacy.html", "Privacy Policy"], ["terms.html", "Terms of Service"]].map(([h, t]) => `<li><a href="${up}${a.folder}/${h}">${t}</a></li>`).join("")}</ul></div>`).join("")}</div><p class="note">© 2026${config.developer ? " " + config.developer : ""}. Apple, iPhone, iPad, App Store and Apple Weather are trademarks of Apple Inc.</p></div></footer>
-${sheet}<script src="${up}site.js"></script></body></html>`.replaceAll("UPimg/", up + "img/").replaceAll("SKIN_", skin + "_").replaceAll("screen_SKIN", "screen_" + skin);
+${sheet(set)}<script src="${up}site.js"></script></body></html>`.replaceAll("UPimg/", up + "img/").replaceAll("SKIN_", skin + "_").replaceAll("screen_SKIN", "screen_" + skin);
   mkdirSync(dirname(join(out, p.path)), { recursive: true });
   writeFileSync(join(out, p.path), html);
 }
-const js = readFileSync(join(here, "site.js"), "utf8").replace("SKINS", JSON.stringify(Object.fromEntries(Object.entries(skins).map(([k, s]) => [k, s.slice(0, 6).with(1, tone(k)[0]).with(2, tone(k)[1])]))));
+const js = readFileSync(join(here, "site.js"), "utf8").replace("SKINS", JSON.stringify(Object.fromEntries(Object.entries(sets).map(([name, set]) => [name, Object.fromEntries(Object.entries(set).map(([k, s]) => [k, s.slice(0, 6).with(1, tone(k)[0]).with(2, tone(k)[1])]))]))));
 writeFileSync(join(out, "site.js"), js);
 writeFileSync(join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.filter(p => !p.base).map(p => `<url><loc>${config.address}${p.path.replace(/index\.html$/, "")}</loc></url>`).join("")}</urlset>`);
 console.log(pages.length, "pages");
