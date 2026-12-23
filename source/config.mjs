@@ -14,6 +14,7 @@ export const config = {
 export const apps = [
   { name: "?weather", folder: "weather", line: "The weather, built out of little things.", status: "Coming soon to the App Store", store: "" },
   { name: "?moon", folder: "moon", line: "The moon, right where it really is.", status: "Coming soon to the App Store", store: "" },
+  { name: "?sun", folder: "sun", line: "A tiny sundial for the real sun.", status: "Coming soon to the App Store", store: "" },
 ];
 
 export const skins = {
@@ -38,4 +39,12 @@ export const moonSkins = {
   disco: ["Disco", "9F5CD1", "4A2787", "FFFFFF", "F6A6DC", "35156B", "Hundreds of little mirrors in pink, blue and silver. Best seen at night, like most discos."],
   geode: ["Geode", "DFD7FA", "B4A5E5", "35206E", "5B32B8", "FFFFFF", "Grey stone on the outside, purple crystals on the inside."],
   jelly: ["Jelly", "FFE2EC", "F7AFC8", "7E1B42", "B52A5C", "FFFFFF", "A pink pudding of a moon with sprinkles on top. Please don't lick the screen."],
+};
+
+export const sunSkins = {
+  magma: ["Magma", "A34A5D", "5A2030", "FFFFFF", "FFC24D", "4E1220", "Dark rock with fire in the cracks. The closest you should ever get to the real thing."],
+  flare: ["Solar Flare", "5850A4", "1C1848", "FFFFFF", "FFA23F", "2A1246", "Loops of hot plasma on a deep blue sky. A bit dramatic, but so is the sun."],
+  golddisco: ["Gold Disco", "9655C9", "482585", "FFFFFF", "FFD766", "3A1268", "Little gold mirrors with pink rays. Every sunrise is an entrance."],
+  egg: ["Fried Egg", "FFB99E", "EE8869", "6B2412", "AE3A1B", "FFFFFF", "Sunny side up, on a peach morning. Goes well with toast."],
+  clockwork: ["Clockwork", "4F938B", "265A53", "FFFFFF", "F2CB7E", "15413B", "Brass, copper and gears that fit. For people who like their sun on time."],
 };

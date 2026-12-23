@@ -2,7 +2,7 @@
 (() => {
   const root = document.documentElement, body = document.body, up = body.dataset.up;
   // Every app has its own skins, and the site remembers one for each.
-  const isMoon = body.dataset.set === "moon", skins = SKINS[body.dataset.set], place = isMoon ? "skin.moon" : "skin";
+  const set = body.dataset.set, skins = SKINS[set], place = set === "weather" ? "skin" : "skin." + set;
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const read = (k, or) => { try { return localStorage.getItem("optional." + k) ?? or } catch { return or } };
   const keep = (k, v) => { try { localStorage.setItem("optional." + k, v) } catch {} };
@@ -11,7 +11,7 @@
   let skin = skins[read(place)] ? read(place) : body.dataset.skin;
   function wear(name, save) {
     skin = name;
-    const [, a, b, x, btn, lab] = skins[name], dark = ["arcade", "candycane", "ivory", "palace", "moonrock", "disco"].includes(name);
+    const [, a, b, x, btn, lab] = skins[name], dark = ["arcade", "candycane", "ivory", "palace", "moonrock", "disco", "magma", "flare", "golddisco", "clockwork"].includes(name);
     const set = (k, v) => root.style.setProperty(k, v);
     set("--a", "#" + a); set("--b", "#" + b); set("--x", "#" + x); set("--btn", "#" + btn); set("--lab", "#" + lab);
     set("--cell", dark ? "rgba(0,0,0,.2)" : "rgba(255,255,255,.36)");
@@ -46,7 +46,7 @@
 
   function fly() {
     if (!on.birds || calm.matches || document.hidden) return;
-    const b = new Image(); b.alt = ""; b.className = "bird"; b.src = `${up}img/${skin}_${isMoon ? "shooting-star" : "bird"}.avif`;
+    const b = new Image(); b.alt = ""; b.className = "bird"; b.src = `${up}img/${skin}_${{ moon: "shooting-star", sun: "cloud" }[set] ?? "bird"}.avif`;
     b.style.top = 14 + Math.random() * 40 + "vh"; b.style.setProperty("--dy", (Math.random() * 24 - 14) + "vh"); b.style.animationDuration = 11 + Math.random() * 6 + "s";
     b.addEventListener("animationend", () => b.remove()); body.append(b);
   }
