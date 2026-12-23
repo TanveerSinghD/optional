@@ -2,7 +2,7 @@
 (() => {
   const root = document.documentElement, body = document.body, up = body.dataset.up;
   // Every app has its own skins, and the site remembers one for each.
-  const isMoon = body.dataset.set === "moon", skins = {"weather":{"toybox":["Toybox","5AB599","99DBBF","1C2470","C02C26","FFFFFF"],"blossom":["Blossom","AED5E4","DCF1F6","8A1F4B","8A1F4B","FFFFFF"],"bakery":["Bakery","8FD2C0","C1EADF","5A2E12","5A2E12","FFF3DC"],"aurora":["Aurora","C3A4DC","90B5F5","4A1D66","4A1D66","FFFFFF"],"arcade":["Arcade","1B1051","32207C","FFE45C","FFE45C","1B1051"],"lemonade":["Lemonade","FBE059","FDEF85","96204A","96204A","FFFFFF"],"egypt":["Egypt","3F9D99","73C8BE","0E1C4F","0E1C4F","FFE3A3"],"candycane":["Candy Cane","0F4A2A","1C633A","FBF1E2","FBF1E2","A51F26"],"palace":["Palace","0C5646","1A725D","FFEFC9","FFC95C","7A1510"],"ivory":["Ivory","5C4731","7A6143","FFF6E3","FFF6E3","5C4731"],"haze":["Haze","DADADE","EDEDEF","2B2B30","C9400F","FFFFFF"],"ripcord":["Ripcord","CDC5B8","E6DFD4","2C2A28","C9400F","FFFFFF"]},"moon":{"moonrock":["Moon Rock","616EB1","4A5796","FFFFFF","F4F1EC","343B78"],"cheese":["Cheese","75B8F6","589BE1","10295C","FFD04F","4A2A00"],"disco":["Disco","6C3CA5","4A2787","FFFFFF","F6A6DC","35156B"],"geode":["Geode","DFD7FA","CABEF0","35206E","5B32B8","FFFFFF"],"jelly":["Jelly","FFE2EC","FBC9DA","7E1B42","B52A5C","FFFFFF"]}}[body.dataset.set], place = isMoon ? "skin.moon" : "skin";
+  const set = body.dataset.set, skins = {"weather":{"toybox":["Toybox","5AB599","99DBBF","1C2470","C02C26","FFFFFF"],"blossom":["Blossom","AED5E4","DCF1F6","8A1F4B","8A1F4B","FFFFFF"],"bakery":["Bakery","8FD2C0","C1EADF","5A2E12","5A2E12","FFF3DC"],"aurora":["Aurora","C3A4DC","90B5F5","4A1D66","4A1D66","FFFFFF"],"arcade":["Arcade","1B1051","32207C","FFE45C","FFE45C","1B1051"],"lemonade":["Lemonade","FBE059","FDEF85","96204A","96204A","FFFFFF"],"egypt":["Egypt","3F9D99","73C8BE","0E1C4F","0E1C4F","FFE3A3"],"candycane":["Candy Cane","0F4A2A","1C633A","FBF1E2","FBF1E2","A51F26"],"palace":["Palace","0C5646","1A725D","FFEFC9","FFC95C","7A1510"],"ivory":["Ivory","5C4731","7A6143","FFF6E3","FFF6E3","5C4731"],"haze":["Haze","DADADE","EDEDEF","2B2B30","C9400F","FFFFFF"],"ripcord":["Ripcord","CDC5B8","E6DFD4","2C2A28","C9400F","FFFFFF"]},"moon":{"moonrock":["Moon Rock","616EB1","4A5796","FFFFFF","F4F1EC","343B78"],"cheese":["Cheese","75B8F6","589BE1","10295C","FFD04F","4A2A00"],"disco":["Disco","6C3CA5","4A2787","FFFFFF","F6A6DC","35156B"],"geode":["Geode","DFD7FA","CABEF0","35206E","5B32B8","FFFFFF"],"jelly":["Jelly","FFE2EC","FBC9DA","7E1B42","B52A5C","FFFFFF"]},"sun":{"magma":["Magma","773142","5A2030","FFFFFF","FFC24D","4E1220"],"flare":["Solar Flare","342E6D","1C1848","FFFFFF","FFA23F","2A1246"],"golddisco":["Gold Disco","6738A0","482585","FFFFFF","FFD766","3A1268"],"egg":["Fried Egg","FFB99E","F7A184","6B2412","AE3A1B","FFFFFF"],"clockwork":["Clockwork","367169","265A53","FFFFFF","F2CB7E","15413B"]}}[set], place = set === "weather" ? "skin" : "skin." + set;
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const read = (k, or) => { try { return localStorage.getItem("optional." + k) ?? or } catch { return or } };
   const keep = (k, v) => { try { localStorage.setItem("optional." + k, v) } catch {} };
@@ -11,7 +11,7 @@
   let skin = skins[read(place)] ? read(place) : body.dataset.skin;
   function wear(name, save) {
     skin = name;
-    const [, a, b, x, btn, lab] = skins[name], dark = ["arcade", "candycane", "ivory", "palace", "moonrock", "disco"].includes(name);
+    const [, a, b, x, btn, lab] = skins[name], dark = ["arcade", "candycane", "ivory", "palace", "moonrock", "disco", "magma", "flare", "golddisco", "clockwork"].includes(name);
     const set = (k, v) => root.style.setProperty(k, v);
     set("--a", "#" + a); set("--b", "#" + b); set("--x", "#" + x); set("--btn", "#" + btn); set("--lab", "#" + lab);
     set("--cell", dark ? "rgba(0,0,0,.2)" : "rgba(255,255,255,.36)");
@@ -46,7 +46,7 @@
 
   function fly() {
     if (!on.birds || calm.matches || document.hidden) return;
-    const b = new Image(); b.alt = ""; b.className = "bird"; b.src = `${up}img/${skin}_${isMoon ? "shooting-star" : "bird"}.avif`;
+    const b = new Image(); b.alt = ""; b.className = "bird"; b.src = `${up}img/${skin}_${{ moon: "shooting-star", sun: "cloud" }[set] ?? "bird"}.avif`;
     b.style.top = 14 + Math.random() * 40 + "vh"; b.style.setProperty("--dy", (Math.random() * 24 - 14) + "vh"); b.style.animationDuration = 11 + Math.random() * 6 + "s";
     b.addEventListener("animationend", () => b.remove()); body.append(b);
   }
